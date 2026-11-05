@@ -56,6 +56,8 @@
 - 2026-10-27: 홈페이지 master `cf15013`(dev fast-forward, 직전 `47353f8`) = manion.kr 홈 화면 아이콘(`icons/` PNG 192·512·maskable·apple-touch-icon + `manifest.webmanifest`, display browser) 6개 페이지 head에 추가. 운영 반영·파일 200 확인. CRM 변경 없음.
 - 2026-10-27: 홈페이지 master `c29dbbb` = 휴대폰 설치 안내 문구를 최신 메뉴 이름으로(갤럭시 Chrome ⋮ → [설치 및 바로가기 만들기] → [설치], 아이폰 공유(iOS 26은 ⋯ → 공유) → [홈 화면에 추가]). index·faq 반영 확인. 사용자 갤럭시에서 이 순서로 설치 확인.
 - 2026-11-03: 홈페이지 master `611fce0`(dev fast-forward, 직전 `c29dbbb` = 롤백 기준) = 상단 로그인·회원가입·3개월 무료체험 버튼 테두리 통일(1.5px·모서리 10px·같은 높이, 무료체험은 파란 테두리). manion.kr 반영 확인. CRM 변경 없음.
+- 2026-11-05: master `96863ac` = DB 깨우기 cron(`crm/src/app/api/cron/keepalive`, `crm/vercel.json` 매일 18:17 UTC = 03:17 KST, businesses head 조회 1회, `Authorization: Bearer CRON_SECRET` 필수). Vercel production env `CRON_SECRET` 새로 추가(sensitive, 값은 아무도 모름 → 바꾸려면 새로 생성). CRM 운영 배포 `dpl_21BGSn5DwXPReTsYvrHzCZ9MRNt4` (롤백: `dpl_8rGopzr3t5hUf4nC8xMoyCtuhFj1` 승격). 무인증 호출 401, 프로젝트 cron 등록 확인. 배포 스크립트는 `GIT_SHA=$(git rev-parse origin/master)` 환경변수가 있어야 함. ⚠️ 결제 브랜치에 master 병합 시 `crm/vercel.json`은 **두 cron(keepalive + billing)을 모두** 남긴다(같은 CRON_SECRET 사용).
+  - 2026-11-05 확인: 서울(운영) ACTIVE_HEALTHY, 뭄바이 INACTIVE(일시정지, 무료는 약 90일 지나면 대시보드 복구 불가 → 테스트로 쓸 때 사용자가 Restore).
 - 홈페이지 정책 페이지(terms/privacy/refund.html)는 이 브랜치에만 있음. "확인 필요" 칸(사업자 정보·보호책임자·시행일·보관기간)을 채우고 사용자 승인 후 master에 반영.
 
 ## 장애 기록
