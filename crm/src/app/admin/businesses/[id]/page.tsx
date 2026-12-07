@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requirePlatformAdmin, formatDateTime, SUBSCRIPTION_STATUS_LABEL, UUID_RE } from "@/lib/platform-admin";
+import { requirePlatformAdmin, formatDate, formatDateTime, SUBSCRIPTION_STATUS_LABEL, UUID_RE } from "@/lib/platform-admin";
+import { SubmitButton } from "@/components/submit-button";
+import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
+import { grantVideoAccess, revokeVideoAccess } from "../../videos/actions";
 
 interface Detail {
   id: string;
@@ -24,8 +27,15 @@ const DENIED: Record<string, string> = {
   phone_limit: "같은 전화번호의 무료체험 한도 초과",
 };
 
-export default async function AdminBusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminBusinessDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
+}) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!UUID_RE.test(id)) notFound();
   const { supabase } = await requirePlatformAdmin();
 
@@ -37,6 +47,12 @@ export default async function AdminBusinessDetailPage({ params }: { params: Prom
     return <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-600">사업장 정보를 불러오지 못했습니다.</p>;
   }
   const b = data as Detail;
+  const { data: access } = await supabase
+    .from("business_video_access")
+    .select("expires_at, note, granted_at")
+    .eq("business_id", id)
+    .maybeSingle<{ expires_at: string | null; note: string | null; granted_at: string }>();
+  const accessActive = access && (access.expires_at === null || new Date(access.expires_at) > new Date());
 
   const info: [string, string][] = [
     ["대표자명", b.representative_name ?? "-"],
@@ -85,6 +101,45 @@ export default async function AdminBusinessDetailPage({ params }: { params: Prom
             </div>
           ))}
         </dl>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-6">
+        <h2 className="mb-1 text-[15px] font-bold text-foreground">유료 영상 이용권</h2>
+        <p className="mb-4 text-sm text-muted">
+          현재:{" "}
+          {access ? (
+            <b className={accessActive ? "text-emerald-700" : "text-red-600"}>
+              {access.expires_at ? `${formatDate(access.expires_at)}까지` : "무기한"} {accessActive ? "(이용 중)" : "(만료)"}
+            </b>
+          ) : (
+            <b>없음</b>
+          )}
+          {access?.note ? ` · ${access.note}` : ""}
+        </p>
+        {sp.error && <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{sp.error}</p>}
+        {sp.saved && !sp.error && <p className="mb-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">저장했습니다.</p>}
+        <div className="flex flex-wrap items-end gap-3">
+          <form action={grantVideoAccess.bind(null, b.id)} className="flex flex-wrap items-end gap-3">
+            <label className="text-sm">
+              <span className="mb-1 block font-medium">만료일 (비우면 무기한)</span>
+              <input type="date" name="expires_on" className="rounded-lg border border-border px-3 py-2" />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block font-medium">메모</span>
+              <input name="note" maxLength={200} placeholder="예: 12월 입금 확인" className="rounded-lg border border-border px-3 py-2" />
+            </label>
+            <SubmitButton pendingText="저장 중…" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
+              {access ? "이용권 변경" : "이용권 부여"}
+            </SubmitButton>
+          </form>
+          {access && (
+            <form action={revokeVideoAccess.bind(null, b.id)}>
+              <ConfirmSubmitButton message="이 매장의 영상 이용권을 회수할까요?" className="rounded-lg border border-border px-4 py-2 text-sm text-red-600">
+                이용권 회수
+              </ConfirmSubmitButton>
+            </form>
+          )}
+        </div>
       </section>
 
       <Link href={`/admin/audit?business=${b.id}`} className="inline-block rounded-lg border border-border px-4 py-2 text-sm hover:bg-background">

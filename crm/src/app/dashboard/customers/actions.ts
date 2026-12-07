@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireBusinessContext } from "@/lib/business";
 import { requireWritable } from "@/lib/subscription";
 import { requireAccess } from "@/lib/permissions";
-import { parseBirthYear } from "@/lib/sales-stats";
+import { normalizeArea, parseBirthYear } from "@/lib/sales-stats";
 
 export async function addCustomer(formData: FormData) {
   const { supabase, business, subscription } = await requireBusinessContext();
@@ -19,7 +19,14 @@ export async function addCustomer(formData: FormData) {
 
   await supabase
     .from("customers")
-    .insert({ business_id: business.id, name, phone, memo, birth_year: birth === "invalid" ? null : birth });
+    .insert({
+      business_id: business.id,
+      name,
+      phone,
+      memo,
+      birth_year: birth === "invalid" ? null : birth,
+      area: normalizeArea(formData.get("area")),
+    });
   revalidatePath("/dashboard/customers");
 }
 
@@ -46,7 +53,11 @@ export async function updateCustomerMeta(customerId: string, formData: FormData)
 
   await supabase
     .from("customers")
-    .update(birth === "invalid" ? { grade_id: gradeId } : { grade_id: gradeId, birth_year: birth })
+    .update({
+      grade_id: gradeId,
+      area: normalizeArea(formData.get("area")),
+      ...(birth === "invalid" ? {} : { birth_year: birth }),
+    })
     .eq("id", customerId)
     .eq("business_id", business.id);
 

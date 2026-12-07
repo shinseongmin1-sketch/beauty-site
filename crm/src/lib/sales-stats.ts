@@ -155,3 +155,44 @@ export function churnAnalysis(
 export function percent(part: number, whole: number) {
   return whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
 }
+
+/** 동네 입력값 정리: 앞뒤 공백 제거, 연속 공백 1칸, 30자 이내. 비면 null */
+export function normalizeArea(raw: unknown): string | null {
+  const s = String(raw ?? "").trim().replace(/\s+/g, " ");
+  return s ? s.slice(0, 30) : null;
+}
+
+/** 동네별 매출·건수 + 동네별 고객 수. 매출 큰 순, 최대 limit 개 + "기타 동네" 묶음 + "미입력" */
+export function areaBreakdown(
+  payments: PaymentLite[],
+  customers: { id: string; area: string | null }[],
+  limit = 15
+) {
+  const areaOf = new Map(customers.map((c) => [c.id, normalizeArea(c.area)]));
+  const people = new Map<string, number>();
+  for (const c of customers) {
+    const a = normalizeArea(c.area) ?? "미입력";
+    people.set(a, (people.get(a) ?? 0) + 1);
+  }
+  const map = new Map<string, Bucket>();
+  for (const p of payments) {
+    const a = (p.customerId ? areaOf.get(p.customerId) : null) ?? "미입력";
+    add(map, a, p.amount);
+  }
+  for (const a of people.keys()) if (!map.has(a)) map.set(a, { label: a, amount: 0, count: 0 });
+  const named = [...map.values()].filter((b) => b.label !== "미입력").sort((a, b) => b.amount - a.amount || b.count - a.count);
+  const top = named.slice(0, limit);
+  const rest = named.slice(limit);
+  const rows = top.map((b) => ({ ...b, customers: people.get(b.label) ?? 0 }));
+  if (rest.length) {
+    rows.push({
+      label: `기타 ${rest.length}곳`,
+      amount: rest.reduce((s, b) => s + b.amount, 0),
+      count: rest.reduce((s, b) => s + b.count, 0),
+      customers: rest.reduce((s, b) => s + (people.get(b.label) ?? 0), 0),
+    });
+  }
+  const none = map.get("미입력");
+  if (none && (none.count > 0 || (people.get("미입력") ?? 0) > 0)) rows.push({ ...none, customers: people.get("미입력") ?? 0 });
+  return rows;
+}

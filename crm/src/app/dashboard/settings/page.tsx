@@ -1,5 +1,6 @@
 import { requireBusinessContext } from "@/lib/business";
 import { requireAccess } from "@/lib/permissions";
+import { INDUSTRIES } from "@/lib/content";
 import { updateBusiness } from "./actions";
 
 export default async function SettingsPage({
@@ -27,6 +28,18 @@ export default async function SettingsPage({
             defaultValue={business.name}
             className="w-full rounded-lg border border-border px-3 py-2"
           />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm font-medium">업종</label>
+          <select name="industry" defaultValue={business.industry ?? ""} className="w-full rounded-lg border border-border px-3 py-2">
+            <option value="">선택해주세요</option>
+            {INDUSTRIES.map((i) => (
+              <option key={i.key} value={i.key}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-muted">업종에 맞는 본사 소식과 영상 자료가 보여요.</p>
         </div>
         <div>
           <label className="mb-1 block text-sm font-medium">대표자명</label>

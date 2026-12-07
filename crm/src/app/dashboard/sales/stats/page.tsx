@@ -3,7 +3,7 @@ import { requireBusinessContext } from "@/lib/business";
 import { requireAccess } from "@/lib/permissions";
 import { fetchAll } from "@/lib/fetch-all";
 import { kstDateTime } from "@/lib/kst";
-import { kstParts, percent, salesBreakdown, type PaymentLite } from "@/lib/sales-stats";
+import { areaBreakdown, kstParts, percent, salesBreakdown, type PaymentLite } from "@/lib/sales-stats";
 import { StatBars, StatCard } from "../../stat-bars";
 
 type PaymentRow = { amount: number; paid_at: string | null; created_at: string; customer_id: string | null };
@@ -36,8 +36,8 @@ export default async function SalesStatsPage({
         .order("paid_at")
         .range(from, to)
     ),
-    fetchAll<{ id: string; birth_year: number | null }>((from, to) =>
-      supabase.from("customers").select("id, birth_year").eq("business_id", business.id).order("id").range(from, to)
+    fetchAll<{ id: string; birth_year: number | null; area: string | null }>((from, to) =>
+      supabase.from("customers").select("id, birth_year, area").eq("business_id", business.id).order("id").range(from, to)
     ),
   ]);
 
@@ -49,6 +49,9 @@ export default async function SalesStatsPage({
   const average = scoped.count > 0 ? Math.round(scoped.total / scoped.count) : 0;
 
   const withBirth = customers.filter((c) => c.birth_year).length;
+  const withArea = customers.filter((c) => c.area).length;
+  const scopedPayments = month ? all.filter((p) => kstParts(p.at).month === month) : all;
+  const byArea = areaBreakdown(scopedPayments, customers).map((r) => ({ ...r, label: `${r.label} · ${r.customers}명` }));
   const years = Array.from({ length: 3 }, (_, i) => thisYear - i);
   const q = (y: number, m: number | null) => `/dashboard/sales/stats?year=${y}${m ? `&month=${m}` : ""}`;
   const chip = (active: boolean) =>
@@ -97,6 +100,12 @@ export default async function SalesStatsPage({
           title={`연령별 매출 (${scopeLabel})`}
           rows={scoped.byAge}
           note={`고객 출생연도 기준(연 나이). 출생연도 입력 고객 ${withBirth}/${customers.length}명 (${percent(withBirth, customers.length)}%) · 고객 상세에서 입력할 수 있어요.`}
+        />
+        <StatBars
+          title={`동네별 매출 (${scopeLabel})`}
+          rows={byArea}
+          labelWidth="wide"
+          note={`고객 동네 기준 · ○명 = 그 동네 고객 수. 동네 입력 고객 ${withArea}/${customers.length}명 (${percent(withArea, customers.length)}%)`}
         />
       </div>
     </div>

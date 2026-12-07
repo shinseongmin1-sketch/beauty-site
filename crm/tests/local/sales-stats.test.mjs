@@ -83,3 +83,27 @@ test("이탈 분석: 기준일 초과만 이탈, 같은 날 예약+결제는 1�
   assert.deepEqual(r.churned.map((c) => [c.id, c.daysSince, c.visits]), [["a", 120, 2], ["c", 200, 1]]);
   assert.equal(r.byAge.some((g) => g.label === "40대"), false);
 });
+
+test("동네별: 공백 정리, 매출 순, 기타 묶음, 미입력, 고객 수", async () => {
+  const { areaBreakdown, normalizeArea } = await import("../../src/lib/sales-stats.ts");
+  assert.equal(normalizeArea("  역삼   1동 "), "역삼 1동");
+  assert.equal(normalizeArea("   "), null);
+  const customers = [
+    { id: "a", area: "역삼동" }, { id: "b", area: " 역삼동" }, { id: "c", area: "삼성동" },
+    { id: "d", area: "대치동" }, { id: "e", area: null },
+  ];
+  const at = "2026-01-05T01:00:00Z";
+  const rows = areaBreakdown(
+    [
+      { amount: 10000, at, customerId: "a" }, { amount: 20000, at, customerId: "b" },
+      { amount: 50000, at, customerId: "c" }, { amount: 5000, at, customerId: "e" }, { amount: 7000, at, customerId: null },
+    ],
+    customers,
+    1
+  );
+  assert.deepEqual(rows, [
+    { label: "삼성동", amount: 50000, count: 1, customers: 1 },
+    { label: "기타 2곳", amount: 30000, count: 2, customers: 3 },
+    { label: "미입력", amount: 12000, count: 2, customers: 1 },
+  ]);
+});

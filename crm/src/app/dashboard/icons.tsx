@@ -187,3 +187,22 @@ export function IconSmile({ className }: IconProps) {
     </svg>
   );
 }
+
+export function IconPlay({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M10 9.2v5.6l4.6-2.8z" />
+    </svg>
+  );
+}
+
+export function IconNews({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5 4h11a2 2 0 0 1 2 2v13a1 1 0 0 0 2 0V8" />
+      <path d="M5 4v14.5A1.5 1.5 0 0 0 6.5 20H19" />
+      <path d="M8.5 8h6M8.5 11.5h6M8.5 15h4" />
+    </svg>
+  );
+}

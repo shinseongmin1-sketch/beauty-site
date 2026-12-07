@@ -14,6 +14,8 @@ import {
   IconChart,
   IconSettings,
   IconMessage,
+  IconNews,
+  IconPlay,
 } from "./icons";
 
 export default async function DashboardLayout({
@@ -21,7 +23,8 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { business, profile, subscription } = await requireBusinessContext();
+  const { supabase, user, business, profile, subscription } = await requireBusinessContext();
+  const unreadNews = await countUnreadNews(supabase, user.id);
   const displayName = profile.full_name || "관리자";
   const initial = displayName.trim().charAt(0) || "관";
   const role = profile.role;
@@ -79,6 +82,7 @@ export default async function DashboardLayout({
             <NavGroup href="/dashboard/sales" icon={<IconChart />} label="매출관리">
               <SubNavLink href="/dashboard/sales">매출현황</SubNavLink>
               <SubNavLink href="/dashboard/sales/stats">매출통계</SubNavLink>
+              <SubNavLink href="/dashboard/sales/expenses">지출관리</SubNavLink>
               <SubNavLink href="/dashboard/sales/new">매출등록</SubNavLink>
               <SubNavLink href="/dashboard/sales/history">매출내역</SubNavLink>
               <SubNavLink href="/dashboard/sales/methods">결제방법</SubNavLink>
@@ -90,6 +94,20 @@ export default async function DashboardLayout({
               <SubNavLink href="/dashboard/marketing">문자/알림</SubNavLink>
             </NavGroup>
           )}
+
+          <NavLink href="/dashboard/news" icon={<IconNews />}>
+            <span className="flex flex-1 items-center justify-between">
+              매니온 소식
+              {unreadNews > 0 && (
+                <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white" aria-label={`안 읽은 소식 ${unreadNews}개`}>
+                  {unreadNews > 9 ? "9+" : unreadNews}
+                </span>
+              )}
+            </span>
+          </NavLink>
+          <NavLink href="/dashboard/videos" icon={<IconPlay />}>
+            영상 자료실
+          </NavLink>
 
           {canAccess(role, "settings") && (
             <NavGroup href="/dashboard/settings" icon={<IconSettings />} label="설정">
@@ -133,4 +151,16 @@ export default async function DashboardLayout({
     </div>
     </MobileNavProvider>
   );
+}
+
+// 최근 60일 소식 중 안 읽은 개수 (사이드바 배지). 실패해도 화면은 그대로 보여준다.
+async function countUnreadNews(supabase: Awaited<ReturnType<typeof requireBusinessContext>>["supabase"], userId: string) {
+  const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString();
+  const [{ data: posts, error }, { data: reads }] = await Promise.all([
+    supabase.from("news_posts").select("id").gte("published_at", since).limit(100),
+    supabase.from("news_reads").select("post_id").eq("user_id", userId).gte("read_at", since),
+  ]);
+  if (error || !posts) return 0;
+  const read = new Set((reads ?? []).map((r) => r.post_id as string));
+  return posts.filter((p) => !read.has(p.id as string)).length;
 }

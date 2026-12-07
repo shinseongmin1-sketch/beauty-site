@@ -189,6 +189,7 @@ export default async function CustomerDetailPage({
                   <Row label="출생연도">
                     {customer.birth_year ? `${customer.birth_year}년 (${ageGroup(customer.birth_year, new Date().getFullYear())})` : "미입력"}
                   </Row>
+                  <Row label="동네">{customer.area ?? "미입력"}</Row>
                   <Row label="등록일">{format(new Date(customer.created_at), "yyyy.MM.dd")}</Row>
 
                   <form action={updateCustomerMeta.bind(null, customer.id)} className="space-y-3 border-t border-border pt-4">
@@ -205,6 +206,17 @@ export default async function CustomerDetailPage({
                         className="w-full max-w-xs rounded-lg border border-border px-3 py-2 text-sm"
                       />
                       <p className="mt-1 text-xs text-muted">연령별 매출·이탈 통계에 쓰입니다.</p>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-sm font-medium">동네</label>
+                      <input
+                        name="area"
+                        maxLength={30}
+                        defaultValue={customer.area ?? ""}
+                        placeholder="예: 역삼동 (선택)"
+                        className="w-full max-w-xs rounded-lg border border-border px-3 py-2 text-sm"
+                      />
+                      <p className="mt-1 text-xs text-muted">동네별 매출 통계에 쓰입니다. 동 이름만 적어주세요.</p>
                     </div>
                     <div>
                       <label className="mb-1 block text-sm font-medium">고객등급</label>

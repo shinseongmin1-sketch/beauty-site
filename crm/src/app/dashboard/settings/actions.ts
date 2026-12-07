@@ -6,6 +6,7 @@ import { hashBusinessNumber, maskBusinessNumber, normalizeBusinessNumber } from 
 import { requireBusinessContext } from "@/lib/business";
 import { requireWritable } from "@/lib/subscription";
 import { requireAccess } from "@/lib/permissions";
+import { isIndustry } from "@/lib/content";
 
 export async function updateBusiness(formData: FormData) {
   const { supabase, business, profile, subscription } = await requireBusinessContext();
@@ -19,6 +20,8 @@ export async function updateBusiness(formData: FormData) {
   const rawBusinessNumber = String(formData.get("business_number") ?? "").trim();
   const naverBookingId = String(formData.get("naver_booking_id") ?? "").trim() || null;
   const tossClientKey = String(formData.get("toss_client_key") ?? "").trim() || null;
+  const rawIndustry = String(formData.get("industry") ?? "");
+  const industry = isIndustry(rawIndustry) ? rawIndustry : null;
 
   if (!name) return;
 
@@ -31,6 +34,7 @@ export async function updateBusiness(formData: FormData) {
       representative_name: representativeName,
       naver_booking_id: naverBookingId,
       toss_client_key: tossClientKey,
+      industry,
     })
     .eq("id", business.id);
 

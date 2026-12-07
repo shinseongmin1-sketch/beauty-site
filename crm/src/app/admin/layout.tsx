@@ -16,9 +16,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             매니온 운영자
             <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold text-white">PLATFORM ADMIN</span>
           </Link>
-          <nav className="order-3 flex w-full items-center gap-4 text-sm text-navy-muted md:order-2 md:w-auto md:flex-1">
+          <nav className="order-3 flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-navy-muted md:order-2 md:w-auto md:flex-1">
             <Link href="/admin" className="hover:text-white">대시보드</Link>
             <Link href="/admin/businesses" className="hover:text-white">사업장</Link>
+            <Link href="/admin/news" className="hover:text-white">소식지</Link>
+            <Link href="/admin/videos" className="hover:text-white">영상</Link>
             <Link href="/admin/audit" className="hover:text-white">감사 로그</Link>
           </nav>
           <form action={signOut} className="order-2 md:order-3">

@@ -3,10 +3,12 @@ export function StatBars({
   title,
   rows,
   note,
+  labelWidth = "normal",
 }: {
   title: string;
   rows: { label: string; amount: number; count: number }[];
   note?: string;
+  labelWidth?: "normal" | "wide";
 }) {
   const max = Math.max(0, ...rows.map((r) => r.amount));
   const empty = rows.every((r) => r.count === 0);
@@ -21,7 +23,10 @@ export function StatBars({
       ) : (
         <ul className="space-y-2.5 p-4">
           {rows.map((r) => (
-            <li key={r.label} className="grid grid-cols-[4.5rem_1fr] items-center gap-3 text-sm">
+            <li
+              key={r.label}
+              className={`grid items-center gap-3 text-sm ${labelWidth === "wide" ? "grid-cols-[8rem_1fr]" : "grid-cols-[4.5rem_1fr]"}`}
+            >
               <span className="text-foreground">{r.label}</span>
               <div className="min-w-0">
                 <div className="h-2.5 rounded-full bg-background">
