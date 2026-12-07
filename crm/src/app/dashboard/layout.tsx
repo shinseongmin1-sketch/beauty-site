@@ -63,6 +63,7 @@ export default async function DashboardLayout({
             <NavGroup href="/dashboard/customers" icon={<IconUsers />} label="고객관리">
               <SubNavLink href="/dashboard/customers">고객조회</SubNavLink>
               {canAccess(role, "revisit") && <SubNavLink href="/dashboard/customers/revisit">재방문 관리</SubNavLink>}
+              {canAccess(role, "revisit") && <SubNavLink href="/dashboard/customers/churn">이탈 고객 분석</SubNavLink>}
               <SubNavLink href="/dashboard/consultations">상담관리</SubNavLink>
               <SubNavLink href="/dashboard/customers/history">고객이력</SubNavLink>
             </NavGroup>
@@ -77,6 +78,7 @@ export default async function DashboardLayout({
           {canAccess(role, "sales") && (
             <NavGroup href="/dashboard/sales" icon={<IconChart />} label="매출관리">
               <SubNavLink href="/dashboard/sales">매출현황</SubNavLink>
+              <SubNavLink href="/dashboard/sales/stats">매출통계</SubNavLink>
               <SubNavLink href="/dashboard/sales/new">매출등록</SubNavLink>
               <SubNavLink href="/dashboard/sales/history">매출내역</SubNavLink>
               <SubNavLink href="/dashboard/sales/methods">결제방법</SubNavLink>

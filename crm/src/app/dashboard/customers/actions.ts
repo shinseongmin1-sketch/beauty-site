@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireBusinessContext } from "@/lib/business";
 import { requireWritable } from "@/lib/subscription";
 import { requireAccess } from "@/lib/permissions";
+import { parseBirthYear } from "@/lib/sales-stats";
 
 export async function addCustomer(formData: FormData) {
   const { supabase, business, subscription } = await requireBusinessContext();
@@ -12,10 +13,13 @@ export async function addCustomer(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim() || null;
   const memo = String(formData.get("memo") ?? "").trim() || null;
+  const birth = parseBirthYear(formData.get("birth_year"));
 
   if (!name) return;
 
-  await supabase.from("customers").insert({ business_id: business.id, name, phone, memo });
+  await supabase
+    .from("customers")
+    .insert({ business_id: business.id, name, phone, memo, birth_year: birth === "invalid" ? null : birth });
   revalidatePath("/dashboard/customers");
 }
 
@@ -38,10 +42,11 @@ export async function updateCustomerMeta(customerId: string, formData: FormData)
   requireWritable(subscription);
   const gradeId = String(formData.get("grade_id") ?? "") || null;
   const tagIds = formData.getAll("tag_ids").map(String);
+  const birth = parseBirthYear(formData.get("birth_year"));
 
   await supabase
     .from("customers")
-    .update({ grade_id: gradeId })
+    .update(birth === "invalid" ? { grade_id: gradeId } : { grade_id: gradeId, birth_year: birth })
     .eq("id", customerId)
     .eq("business_id", business.id);
 

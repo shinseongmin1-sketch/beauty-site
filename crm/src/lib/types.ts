@@ -65,6 +65,7 @@ export interface Customer {
   phone: string | null;
   memo: string | null;
   grade_id: string | null;
+  birth_year: number | null;
   created_at: string;
 }
 
