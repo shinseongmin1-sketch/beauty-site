@@ -58,6 +58,9 @@
 - 2026-11-03: 홈페이지 master `611fce0`(dev fast-forward, 직전 `c29dbbb` = 롤백 기준) = 상단 로그인·회원가입·3개월 무료체험 버튼 테두리 통일(1.5px·모서리 10px·같은 높이, 무료체험은 파란 테두리). manion.kr 반영 확인. CRM 변경 없음.
 - 2026-11-05: master `96863ac` = DB 깨우기 cron(`crm/src/app/api/cron/keepalive`, `crm/vercel.json` 매일 18:17 UTC = 03:17 KST, businesses head 조회 1회, `Authorization: Bearer CRON_SECRET` 필수). Vercel production env `CRON_SECRET` 새로 추가(sensitive, 값은 아무도 모름 → 바꾸려면 새로 생성). CRM 운영 배포 `dpl_21BGSn5DwXPReTsYvrHzCZ9MRNt4` (롤백: `dpl_8rGopzr3t5hUf4nC8xMoyCtuhFj1` 승격). 무인증 호출 401, 프로젝트 cron 등록 확인. 배포 스크립트는 `GIT_SHA=$(git rev-parse origin/master)` 환경변수가 있어야 함. ⚠️ 결제 브랜치에 master 병합 시 `crm/vercel.json`은 **두 cron(keepalive + billing)을 모두** 남긴다(같은 CRON_SECRET 사용).
   - 2026-11-05 확인: 서울(운영) ACTIVE_HEALTHY, 뭄바이 INACTIVE(일시정지, 무료는 약 90일 지나면 대시보드 복구 불가 → 테스트로 쓸 때 사용자가 Restore).
+- 2026-11-25 장애: 운영 DB(서울) 무료 플랜 일시정지(INACTIVE)로 CRM 사용 불가 → Management API `POST /v1/projects/{ref}/restore`로 복구(데이터 그대로). 원인 = keepalive cron이 production **deployment URL**(*.vercel.app)로 호출되는데 Vercel 로그인 보호(ssoProtection `all_except_custom_domains`)가 302로 돌려보내 실행 안 됨(Vercel은 cron 리다이렉트를 따라가지 않고 로그도 안 남김).
+- 2026-12-07: beauty-site-crm Vercel `ssoProtection` → `{deploymentType: "preview"}`(미리보기만 보호, 사용자 승인). 운영 deployment URL keepalive 무인증 401 확인(= 이제 핸들러까지 도달). 롤백: `all_except_custom_domains`.
+- 2026-12-07(미배포): 브랜치 `crm-stats`(master `96863ac` 기준, 커밋 `b0271a3`) = 매출통계(/dashboard/sales/stats: 월·요일·시간·연령별 매출·건수, KST) + 이탈 고객 분석(/dashboard/customers/churn: 기준 2/3/6개월, 연령대별) + 고객 출생연도(migration **021** `customers.birth_year`, 012~020은 결제 브랜치 번호라 건너뜀). 계산 `lib/sales-stats.ts`, 테스트 `tests/local/sales-stats.test.mjs`(node --test). 운영 적용 순서: 021 운영 DB 적용(사용자 승인) → master 병합 → CRM API 배포.
 - 홈페이지 정책 페이지(terms/privacy/refund.html)는 이 브랜치에만 있음. "확인 필요" 칸(사업자 정보·보호책임자·시행일·보관기간)을 채우고 사용자 승인 후 master에 반영.
 
 ## 장애 기록
