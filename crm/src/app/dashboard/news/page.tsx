@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { format } from "date-fns";
 import { requireBusinessContext } from "@/lib/business";
-import { industryLabel, newsCategory, NEWS_CATEGORIES } from "@/lib/content";
+import { businessIndustryLabel, newsCategory, NEWS_CATEGORIES } from "@/lib/content";
 
 type Post = { id: string; category: string; title: string; body: string; published_at: string };
 
@@ -74,7 +74,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
           </ul>
         )}
       </div>
-      {business.industry && <p className="text-xs text-muted">우리 매장 업종: {industryLabel(business.industry)}</p>}
+      {business.industry && <p className="text-xs text-muted">우리 매장 업종: {businessIndustryLabel(business)}</p>}
     </div>
   );
 }

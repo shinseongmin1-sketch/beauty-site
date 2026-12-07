@@ -6,7 +6,7 @@ import { hashBusinessNumber, maskBusinessNumber, normalizeBusinessNumber } from 
 import { requireBusinessContext } from "@/lib/business";
 import { requireWritable } from "@/lib/subscription";
 import { requireAccess } from "@/lib/permissions";
-import { isIndustry } from "@/lib/content";
+import { normalizeIndustryOther, isIndustry } from "@/lib/content";
 
 export async function updateBusiness(formData: FormData) {
   const { supabase, business, profile, subscription } = await requireBusinessContext();
@@ -22,8 +22,15 @@ export async function updateBusiness(formData: FormData) {
   const tossClientKey = String(formData.get("toss_client_key") ?? "").trim() || null;
   const rawIndustry = String(formData.get("industry") ?? "");
   const industry = isIndustry(rawIndustry) ? rawIndustry : null;
+  const industryOther = industry === "etc" ? normalizeIndustryOther(formData.get("industry_other")) : null;
 
   if (!name) return;
+  if (industry === "etc" && !industryOther) {
+    redirect(`/dashboard/settings?error=${encodeURIComponent("업종을 \"기타\"로 고르셨다면 어떤 업종인지 적어주세요.")}`);
+  }
+  if (industryOther === "invalid") {
+    redirect(`/dashboard/settings?error=${encodeURIComponent("업종 이름은 30자 이내로 적어주세요.")}`);
+  }
 
   await supabase
     .from("businesses")
@@ -35,6 +42,7 @@ export async function updateBusiness(formData: FormData) {
       naver_booking_id: naverBookingId,
       toss_client_key: tossClientKey,
       industry,
+      industry_other: industryOther,
     })
     .eq("id", business.id);
 

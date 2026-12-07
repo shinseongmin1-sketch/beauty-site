@@ -10,6 +10,15 @@ export const INDUSTRIES = [
 ] as const;
 export type Industry = (typeof INDUSTRIES)[number]["key"];
 export const industryLabel = (k: string | null | undefined) => INDUSTRIES.find((i) => i.key === k)?.label ?? "미설정";
+/** 매장 업종 표시: 기타 + 직접 입력이 있으면 "기타 (반려동물 목욕)" */
+export const businessIndustryLabel = (b: { industry: string | null; industry_other?: string | null }) =>
+  b.industry === "etc" && b.industry_other ? `기타 (${b.industry_other})` : industryLabel(b.industry);
+/** 기타 업종 직접 입력값 정리: 앞뒤 공백·연속 공백 정리, 30자 초과면 "invalid", 비면 null */
+export function normalizeIndustryOther(raw: unknown): string | null | "invalid" {
+  const v = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (!v) return null;
+  return v.length > 30 ? "invalid" : v;
+}
 export const isIndustry = (k: unknown): k is Industry => INDUSTRIES.some((i) => i.key === k);
 export const industriesText = (list: string[] | null | undefined) =>
   !list || list.length === 0 ? "전체 업종" : list.map(industryLabel).join(", ");

@@ -28,6 +28,7 @@ export interface Business {
   representative_name: string | null;
   business_number_masked: string | null; // 원문은 저장하지 않는다 (해시 + 마스킹 표기만)
   industry: string | null; // 업종 (lib/content.ts INDUSTRIES)
+  industry_other: string | null; // 업종이 "기타"일 때 직접 적은 이름
   created_at: string;
 }
 

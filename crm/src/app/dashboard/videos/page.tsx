@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireBusinessContext } from "@/lib/business";
-import { VIDEO_KINDS, videoAccessState, videoKindLabel, industryLabel } from "@/lib/content";
+import { VIDEO_KINDS, videoAccessState, videoKindLabel, businessIndustryLabel } from "@/lib/content";
 import { formatDate } from "@/lib/platform-admin";
 import { VIDEO_COLUMNS, loadAccessContext, type VideoRow } from "./data";
 
@@ -34,7 +34,7 @@ export default async function VideosPage({ searchParams }: { searchParams: Promi
 
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
         <span>
-          우리 매장 업종: <b>{industryLabel(business.industry)}</b>
+          우리 매장 업종: <b>{businessIndustryLabel(business)}</b>
         </span>
         <span className="text-muted">·</span>
         <span>

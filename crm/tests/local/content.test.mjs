@@ -46,3 +46,13 @@ test("영상 잠금 상태", async () => {
   assert.deepEqual(videoAccessState(prod, null, [{ product_id: "p1", status: "rejected", admin_note: "영수증 확인 불가" }], now), { kind: "verify_needed", label: "구매 인증 필요", rejectedNote: "영수증 확인 불가" });
   assert.equal(videoAccessState(prod, null, [{ product_id: "p1", status: "rejected", admin_note: null }, { product_id: "p1", status: "approved", admin_note: null }], now).kind, "open");
 });
+
+test("기타 업종 직접 입력", async () => {
+  const { businessIndustryLabel, normalizeIndustryOther } = await import("../../src/lib/content.ts");
+  assert.equal(businessIndustryLabel({ industry: "etc", industry_other: "왁싱샵" }), "기타 (왁싱샵)");
+  assert.equal(businessIndustryLabel({ industry: "etc", industry_other: null }), "기타");
+  assert.equal(businessIndustryLabel({ industry: "hair", industry_other: "x" }), "미용실");
+  assert.equal(normalizeIndustryOther("  두피   케어 "), "두피 케어");
+  assert.equal(normalizeIndustryOther("   "), null);
+  assert.equal(normalizeIndustryOther("가".repeat(31)), "invalid");
+});
