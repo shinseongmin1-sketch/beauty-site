@@ -63,7 +63,9 @@
 - 2026-12-07: master `b0271a3` = 매출통계(/dashboard/sales/stats: 월·요일·시간·연령별 매출·건수, KST) + 이탈 고객 분석(/dashboard/customers/churn: 기준 2/3/6개월, 연령대별) + 고객 출생연도. 운영 DB에 migration **021** `customers.birth_year smallint`(1900~2100, 선택) 적용 + `_crm_migrations` 기록(사용자 지시로 테스트 DB 검증 생략, 로컬 PGlite 검증). 012~020은 결제 브랜치 번호라 건너뜀(서로 순서 무관). CRM 운영 배포 `dpl_5qsdDdLTkw3EKdTkg7FYHbyH2vt3` (롤백: `dpl_21BGSn5DwXPReTsYvrHzCZ9MRNt4` 승격, 칸은 남겨도 무해). 계산 `lib/sales-stats.ts`, 테스트 `tests/local/sales-stats.test.mjs`(node --test). cron 등록도 새 배포로 이동 확인.
 - 2026-12-07: master `91697a4` = 지출관리(/dashboard/sales/expenses: 제품비·마케팅·월세관리비·세금·기타, 카드/현금/계좌이체, 매출 대비 비중·6개월 추이) + 고객 동네(customers.area) 동네별 매출(매출통계) + 매장 업종(businesses.industry, 기본 설정) + 매니온 소식지(매장 /dashboard/news, 운영자 /admin/news: 업종·지역·예약 게시, 읽음 표시) + 영상 자료실(매장 /dashboard/videos, 운영자 /admin/videos: 관리·마케팅 영상 = 유료 이용권, 기기·제품 영상 = 구매 인증 승인 후, 무료 영상 가능, 업종별 노출). 운영 DB migration **022~025** 적용 + `_crm_migrations` 기록(로컬 PGlite 검증). `videos.video_url`은 authenticated SELECT 불가 → `video_play_url()`(security definer)이 권한 있는 매장에만 주소 반환. 유료 이용권은 운영자가 /admin/businesses/[id] "유료 영상 이용권"에서 수동 부여(결제 연동 전). CRM 운영 배포 `dpl_GWbYeoZwxSy9gXA5DHk8HEAs9E2b` (롤백: `dpl_5qsdDdLTkw3EKdTkg7FYHbyH2vt3` 승격, 새 테이블·칸은 남겨도 무해). cron이 새 배포로 이동 확인. ⚠️ 결제 브랜치는 012~020, master는 021~025 — 결제 브랜치 다음 migration은 **026부터**.
 - 2026-12-07: 홈페이지 master `5506f5b`(dev = master 기준 재생성 후 1커밋, 직전 `91697a4`) = 고객지원 페이지 전화 버튼 문구 "전화 문의 010-9054-1909". manion.kr 반영 확인.
-- 네이버 예약 연동: 네이버 예약 파트너(API) 승인 필요 → 사용자 준비물. 영상 호스팅은 Vimeo 비공개+도메인 제한(app.manion.kr) 권장(유튜브 일부공개는 공유되면 누구나 시청).
+- 2026-12-07: master `d29c1e3` = 기본 설정 업종 "기타" 선택 시 직접 입력칸(`businesses.industry_other`, 30자, 다른 업종이면 비움, 표시 "기타 (○○)") + 왼쪽 메뉴 그룹(예약관리·고객관리·매출관리·마케팅·설정) 오른쪽 ▼ 버튼으로 하위 메뉴 접기/펼치기(브라우저 localStorage `manion_nav_collapsed`에 기억, 기본 펼침). 운영 DB migration **026** 적용 + 기록. CRM 운영 배포 `dpl_DpRhGhmXDWJk1VE6XBqfpb4rEA6B` (롤백: `dpl_GWbYeoZwxSy9gXA5DHk8HEAs9E2b` 승격). cron 이동 확인. 결제 브랜치 다음 migration은 **027부터**.
+- 네이버 예약 연동: 매니온(회사)이 네이버 예약 연동 파트너 제휴를 먼저 맺어야 함(회사가 1번) + 각 매장 대표님은 본인 스마트플레이스/네이버 예약 계정으로 매니온 연동에 동의(매장별). 제휴 조건·API는 네이버에 문의 필요 → 사용자 준비물. 영상 호스팅은 Vimeo 비공개+도메인 제한(app.manion.kr) 권장(유튜브 일부공개는 공유되면 누구나 시청).
+- 사용자 진행 예정(2026-12-07): 원장님 영상 제공 계약, Supabase Pro·Vercel Pro 전환(곧).
 - 홈페이지 정책 페이지(terms/privacy/refund.html)는 이 브랜치에만 있음. "확인 필요" 칸(사업자 정보·보호책임자·시행일·보관기간)을 채우고 사용자 승인 후 master에 반영.
 
 ## 장애 기록
@@ -147,3 +149,4 @@
   - 운영 백업: 2026-10-21 04:58 UTC 운영(서울) 백업 완료(CRM 테이블 + auth 비밀번호 해시 별도 파일, 암호화, 복호화 대조 일치), 파일은 사용자에게 전달(저장소엔 없음). BACKUP_ENCRYPTION_KEY는 현재 정상 32바이트.
   4. 미착수 제안: 체험 남용 방지(사업자번호 검증·이메일 인증), 홈페이지 다운로드 메뉴, review_required 관리자 화면
 - 사용자 준비물이 없어서 막힌 단계는 건너뛰고, 할 수 있는 다음 단계를 추천한다.
+- **(2026-12-07 사용자 지시) 사용자가 "다음에 뭐 할까" 류로 물으면 "영상 올릴 곳(호스팅) 정하기"를 꼭 한 번 언급한다** — Vimeo 비공개+도메인 제한 권장, 정해지면 관리자 영상 등록에 그 주소를 쓰면 됨.
