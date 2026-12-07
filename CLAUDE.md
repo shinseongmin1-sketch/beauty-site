@@ -60,7 +60,7 @@
   - 2026-11-05 확인: 서울(운영) ACTIVE_HEALTHY, 뭄바이 INACTIVE(일시정지, 무료는 약 90일 지나면 대시보드 복구 불가 → 테스트로 쓸 때 사용자가 Restore).
 - 2026-11-25 장애: 운영 DB(서울) 무료 플랜 일시정지(INACTIVE)로 CRM 사용 불가 → Management API `POST /v1/projects/{ref}/restore`로 복구(데이터 그대로). 원인 = keepalive cron이 production **deployment URL**(*.vercel.app)로 호출되는데 Vercel 로그인 보호(ssoProtection `all_except_custom_domains`)가 302로 돌려보내 실행 안 됨(Vercel은 cron 리다이렉트를 따라가지 않고 로그도 안 남김).
 - 2026-12-07: beauty-site-crm Vercel `ssoProtection` → `{deploymentType: "preview"}`(미리보기만 보호, 사용자 승인). 운영 deployment URL keepalive 무인증 401 확인(= 이제 핸들러까지 도달). 롤백: `all_except_custom_domains`.
-- 2026-12-07(미배포): 브랜치 `crm-stats`(master `96863ac` 기준, 커밋 `b0271a3`) = 매출통계(/dashboard/sales/stats: 월·요일·시간·연령별 매출·건수, KST) + 이탈 고객 분석(/dashboard/customers/churn: 기준 2/3/6개월, 연령대별) + 고객 출생연도(migration **021** `customers.birth_year`, 012~020은 결제 브랜치 번호라 건너뜀). 계산 `lib/sales-stats.ts`, 테스트 `tests/local/sales-stats.test.mjs`(node --test). 운영 적용 순서: 021 운영 DB 적용(사용자 승인) → master 병합 → CRM API 배포.
+- 2026-12-07: master `b0271a3` = 매출통계(/dashboard/sales/stats: 월·요일·시간·연령별 매출·건수, KST) + 이탈 고객 분석(/dashboard/customers/churn: 기준 2/3/6개월, 연령대별) + 고객 출생연도. 운영 DB에 migration **021** `customers.birth_year smallint`(1900~2100, 선택) 적용 + `_crm_migrations` 기록(사용자 지시로 테스트 DB 검증 생략, 로컬 PGlite 검증). 012~020은 결제 브랜치 번호라 건너뜀(서로 순서 무관). CRM 운영 배포 `dpl_5qsdDdLTkw3EKdTkg7FYHbyH2vt3` (롤백: `dpl_21BGSn5DwXPReTsYvrHzCZ9MRNt4` 승격, 칸은 남겨도 무해). 계산 `lib/sales-stats.ts`, 테스트 `tests/local/sales-stats.test.mjs`(node --test). cron 등록도 새 배포로 이동 확인.
 - 홈페이지 정책 페이지(terms/privacy/refund.html)는 이 브랜치에만 있음. "확인 필요" 칸(사업자 정보·보호책임자·시행일·보관기간)을 채우고 사용자 승인 후 master에 반영.
 
 ## 장애 기록
