@@ -1,5 +1,5 @@
 // 예약관리 CRM 앱 주소 (crm/ 폴더, 별도 Vercel 프로젝트로 배포).
-const CRM_APP_URL = 'https://beauty-site-crm.vercel.app';
+const CRM_APP_URL = 'https://app.manion.kr';
 
 document.querySelectorAll('[data-crm-link="login"]').forEach(a => {
   a.href = `${CRM_APP_URL}/login`;
@@ -7,6 +7,16 @@ document.querySelectorAll('[data-crm-link="login"]').forEach(a => {
 document.querySelectorAll('[data-crm-link="signup"]').forEach(a => {
   a.href = `${CRM_APP_URL}/signup`;
 });
+
+// 새로고침하면 항상 맨 위에서 시작한다. (브라우저가 보던 위치를 기억해 중간으로 가는 것을 막음)
+// 다른 페이지에서 "#위치" 링크로 들어온 경우(새로고침이 아닌 경우)는 그 위치로 이동하는 기본 동작을 그대로 둔다.
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+if (navEntry && navEntry.type === 'reload') {
+  const toTop = () => window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  toTop();
+  window.addEventListener('load', toTop);
+}
 
 // 스크롤 시 헤더 그림자
 window.addEventListener('scroll', () => {
@@ -73,3 +83,21 @@ document.querySelectorAll('.tile, .step, .pricing-card, .industry-item').forEach
   el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
   observer.observe(el);
 });
+
+// Windows 프로그램 다운로드: GitHub 최신 Release의 설치 파일(.exe)로 바로 연결한다.
+// 조회에 실패하면 버튼은 Release 페이지로 연결된 그대로 둔다.
+(function () {
+  const btn = document.querySelector('[data-win-download]');
+  if (!btn) return;
+  fetch('https://api.github.com/repos/shinseongmin1-sketch/beauty-site/releases/latest')
+    .then(r => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then(rel => {
+      const exe = (rel.assets || []).find(a => /\.exe$/i.test(a.name));
+      if (!exe) return;
+      btn.href = exe.browser_download_url;
+      const meta = document.querySelector('[data-win-meta]');
+      const mb = Math.round(exe.size / 1024 / 1024);
+      if (meta) meta.textContent = `${rel.tag_name} · 약 ${mb}MB · Windows 10 · 11 (64비트)`;
+    })
+    .catch(() => {});
+})();

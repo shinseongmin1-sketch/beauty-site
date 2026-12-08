@@ -28,6 +28,13 @@ export const CRM_TABLES = [
   "platform_admins",
   "audit_logs",
   "inquiries",
+  "expenses", // 022: → businesses
+  "news_posts", // 024
+  "news_reads", // 024: → news_posts
+  "products", // 025
+  "videos", // 025: → products
+  "business_video_access", // 025: → businesses
+  "product_verifications", // 025: → businesses, products
 ];
 
 // 나중 마이그레이션이 만드는 테이블 → 만드는 마이그레이션 파일.
@@ -36,6 +43,13 @@ export const CRM_TABLES = [
 export const TABLE_INTRODUCED_BY = {
   subscription_payment_methods: "012_subscription_billing.sql",
   subscription_payments: "012_subscription_billing.sql",
+  expenses: "022_expenses.sql",
+  news_posts: "024_industry_news.sql",
+  news_reads: "024_industry_news.sql",
+  products: "025_video_library.sql",
+  videos: "025_video_library.sql",
+  business_video_access: "025_video_library.sql",
+  product_verifications: "025_video_library.sql",
 };
 
 // 테이블별 기본키 컬럼. 백업은 기본키 순서로 끊어 읽고(같은 created_at 이 많아도 순서가 고정됨),
@@ -45,6 +59,8 @@ export const TABLE_PRIMARY_KEYS = {
   platform_settings: ["key"],
   customer_tag_links: ["customer_id", "tag_id"],
   platform_admins: ["user_id"],
+  news_reads: ["user_id", "post_id"],
+  business_video_access: ["business_id"],
 };
 
 export const primaryKeyOf = (table) => TABLE_PRIMARY_KEYS[table] ?? ["id"];

@@ -40,10 +40,20 @@ export default async function CustomersPage() {
 
       <form
         action={addCustomer}
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-4"
+        className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-3 lg:grid-cols-6"
       >
         <input name="name" required placeholder="이름" className="rounded-lg border border-border px-3 py-2 text-sm" />
         <input name="phone" placeholder="연락처" className="rounded-lg border border-border px-3 py-2 text-sm" />
+        <input
+          name="birth_year"
+          type="number"
+          inputMode="numeric"
+          min={1900}
+          max={new Date().getFullYear()}
+          placeholder="출생연도 (예: 1990, 선택)"
+          className="rounded-lg border border-border px-3 py-2 text-sm"
+        />
+        <input name="area" maxLength={30} placeholder="동네 (예: 역삼동, 선택)" className="rounded-lg border border-border px-3 py-2 text-sm" />
         <input name="memo" placeholder="메모" className="rounded-lg border border-border px-3 py-2 text-sm" />
         <button
           type="submit"

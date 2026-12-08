@@ -23,6 +23,7 @@ import {
 } from "@/lib/customer-stats";
 import { deleteCustomer, updateCustomerMemo, updateCustomerMeta } from "../actions";
 import { CustomerTabs } from "./tabs-client";
+import { ageGroup } from "@/lib/sales-stats";
 
 export default async function CustomerDetailPage({
   params,
@@ -185,9 +186,38 @@ export default async function CustomerDetailPage({
                 <div className="space-y-5 p-6 text-sm">
                   <Row label="이름">{customer.name}</Row>
                   <Row label="연락처">{customer.phone ?? "-"}</Row>
+                  <Row label="출생연도">
+                    {customer.birth_year ? `${customer.birth_year}년 (${ageGroup(customer.birth_year, new Date().getFullYear())})` : "미입력"}
+                  </Row>
+                  <Row label="동네">{customer.area ?? "미입력"}</Row>
                   <Row label="등록일">{format(new Date(customer.created_at), "yyyy.MM.dd")}</Row>
 
                   <form action={updateCustomerMeta.bind(null, customer.id)} className="space-y-3 border-t border-border pt-4">
+                    <div>
+                      <label className="mb-1 block text-sm font-medium">출생연도</label>
+                      <input
+                        name="birth_year"
+                        type="number"
+                        inputMode="numeric"
+                        min={1900}
+                        max={new Date().getFullYear()}
+                        defaultValue={customer.birth_year ?? ""}
+                        placeholder="예: 1990 (선택)"
+                        className="w-full max-w-xs rounded-lg border border-border px-3 py-2 text-sm"
+                      />
+                      <p className="mt-1 text-xs text-muted">연령별 매출·이탈 통계에 쓰입니다.</p>
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-sm font-medium">동네</label>
+                      <input
+                        name="area"
+                        maxLength={30}
+                        defaultValue={customer.area ?? ""}
+                        placeholder="예: 역삼동 (선택)"
+                        className="w-full max-w-xs rounded-lg border border-border px-3 py-2 text-sm"
+                      />
+                      <p className="mt-1 text-xs text-muted">동네별 매출 통계에 쓰입니다. 동 이름만 적어주세요.</p>
+                    </div>
                     <div>
                       <label className="mb-1 block text-sm font-medium">고객등급</label>
                       <select
@@ -221,7 +251,7 @@ export default async function CustomerDetailPage({
                       </div>
                     </div>
                     <button type="submit" className="rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-background">
-                      등급/태그 저장
+                      저장
                     </button>
                   </form>
                 </div>

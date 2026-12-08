@@ -27,7 +27,7 @@ test("백업 목록: public 스키마의 모든 테이블이 백업 대상이거
   const { rows } = await db.query(`select tablename from pg_tables where schemaname = 'public'`);
   const unlisted = rows.map((r) => r.tablename).filter((t) => !CRM_TABLES.includes(t) && !OTHER_APP_TABLES.some((re) => re.test(t)));
   assert.deepEqual(unlisted, []);
-  assert.equal(CRM_TABLES.length, 26);
+  assert.equal(CRM_TABLES.length, 33);
   for (const t of Object.keys(TABLE_INTRODUCED_BY)) assert.ok(CRM_TABLES.includes(t));
 });
 

@@ -57,6 +57,10 @@ export default async function LoginPage({
               placeholder="••••••••"
             />
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm">
+            <input type="checkbox" name="remember" className="h-4 w-4 rounded border-border accent-accent" />
+            <span>자동로그인</span>
+          </label>
           <SubmitButton pendingText="로그인 중…">로그인</SubmitButton>
         </form>
 
