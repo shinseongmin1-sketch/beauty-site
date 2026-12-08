@@ -761,6 +761,24 @@ a.tile:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 
 .pricing-card.popular { border-color: var(--blue); box-shadow: var(--shadow-lg); }
 
+/* 기본 + 옵션 2개 (3열) */
+.pricing-grid-3 { grid-template-columns: repeat(3, minmax(0, 340px)); }
+.plan-plus { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin-right: 4px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-size: 16px; vertical-align: 2px; }
+.price-examples {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 12px;
+  max-width: 900px; margin: 28px auto 0; padding: 16px 20px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  font-size: 14px; color: var(--muted);
+}
+.price-examples span { padding: 6px 12px; border-radius: 999px; background: var(--blue-soft); color: var(--navy); }
+.price-examples b { color: var(--blue); font-weight: 800; margin-left: 4px; }
+.price-examples small { width: 100%; text-align: center; font-size: 12px; }
+.feature-detail-tag.tile-amber  { background: var(--amber-soft);  color: var(--amber); }
+.feature-detail-tag.tile-purple { background: var(--purple-soft); color: var(--purple); }
+.feature-detail-tag.tile-indigo { background: var(--indigo-soft); color: var(--indigo); }
+.feature-option { display: inline-block; margin-left: 6px; padding: 3px 9px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 700; vertical-align: 2px; }
+.tile-option { display: inline-block; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+
 .plan-badge {
   position: absolute;
   top: -14px; left: 50%;
@@ -1029,7 +1047,7 @@ a.tile:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 
   .tiles-grid { grid-template-columns: repeat(2, 1fr); }
   .steps { grid-template-columns: repeat(2, 1fr); }
-  .pricing-grid { grid-template-columns: 1fr; max-width: 380px; margin: 0 auto; }
+  .pricing-grid, .pricing-grid-3 { grid-template-columns: 1fr; max-width: 380px; margin: 0 auto; }
   .devices-grid { grid-template-columns: 1fr; max-width: 380px; margin: 0 auto; }
   .plan-highlight-empty { display: none; }
 
