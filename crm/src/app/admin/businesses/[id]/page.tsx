@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requirePlatformAdmin, formatDate, formatDateTime, SUBSCRIPTION_STATUS_LABEL, UUID_RE } from "@/lib/platform-admin";
 import { SubmitButton } from "@/components/submit-button";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
-import { grantVideoAccess, revokeVideoAccess } from "../../videos/actions";
+import { grantVideoAccess, revokeVideoAccess, setStatsOption } from "../../videos/actions";
 
 interface Detail {
   id: string;
@@ -52,6 +52,8 @@ export default async function AdminBusinessDetailPage({
     .select("expires_at, note, granted_at")
     .eq("business_id", id)
     .maybeSingle<{ expires_at: string | null; note: string | null; granted_at: string }>();
+  const { data: statsUntil } = await supabase.rpc("admin_get_stats_until", { p_business: id });
+  const statsUntilIso = typeof statsUntil === "string" ? statsUntil : null;
   const accessActive = access && (access.expires_at === null || new Date(access.expires_at) > new Date());
 
   const info: [string, string][] = [
@@ -140,6 +142,22 @@ export default async function AdminBusinessDetailPage({
             </form>
           )}
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-border bg-card p-6">
+        <h2 className="mb-1 text-[15px] font-bold text-foreground">통계 옵션 (월 4,000원)</h2>
+        <p className="mb-4 text-sm text-muted">
+          현재: <b>{statsUntilIso ? `${formatDate(statsUntilIso)}까지` : "없음"}</b> · 무료체험 중에는 따로 주지 않아도 열려 있습니다. 결제하면 자동으로 늘어납니다.
+        </p>
+        <form action={setStatsOption.bind(null, b.id)} className="flex flex-wrap items-end gap-3">
+          <label className="text-sm">
+            <span className="mb-1 block font-medium">이용 마감일 (비우고 저장하면 회수)</span>
+            <input type="date" name="stats_until" className="rounded-lg border border-border px-3 py-2" />
+          </label>
+          <SubmitButton pendingText="저장 중…" className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white hover:bg-accent-hover">
+            저장
+          </SubmitButton>
+        </form>
       </section>
 
       <Link href={`/admin/audit?business=${b.id}`} className="inline-block rounded-lg border border-border px-4 py-2 text-sm hover:bg-background">

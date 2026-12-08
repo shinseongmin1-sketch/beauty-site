@@ -111,7 +111,7 @@ test("계좌 자동이체도 직접 결제·자동결제 대상이 된다 (빌�
   await db.query("update subscriptions set status = 'expired', expired_reason = 'payment_failed' where business_id = $1", [o.biz]);
   const { rows } = await db.query("select * from public.billing_start_manual($1, 'monthly', 'draft-2026-09-30')", [o.biz]);
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].amount, 10000);
+  assert.equal(rows[0].amount, 9900);
   assert.ok(rows[0].billing_key_enc.startsWith("enc-"));
 });
 

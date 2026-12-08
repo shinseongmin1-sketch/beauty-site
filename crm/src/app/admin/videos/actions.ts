@@ -122,3 +122,22 @@ export async function revokeVideoAccess(businessId: string) {
   revalidatePath(`/admin/businesses/${businessId}`);
   redirect(`/admin/businesses/${businessId}`);
 }
+
+/** 통계 옵션 기간 직접 부여(고객센터 판매 등). 비우면 회수. 판단·권한은 DB(admin_set_stats_until, 027). */
+export async function setStatsOption(businessId: string, formData: FormData) {
+  const { supabase } = await requirePlatformAdmin();
+  if (!UUID_RE.test(businessId)) return;
+  const until = String(formData.get("stats_until") ?? "");
+  const back = `/admin/businesses/${businessId}`;
+  if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) redirect(`${back}?error=${encodeURIComponent("날짜를 확인해주세요.")}`);
+  const { error } = await supabase.rpc("admin_set_stats_until", {
+    p_business: businessId,
+    p_until: until ? kstDateTime(until, "23:59").toISOString() : null,
+  });
+  if (error) {
+    console.error("[admin] stats option", error.code);
+    redirect(`${back}?error=${encodeURIComponent("통계 옵션을 저장하지 못했습니다.")}`);
+  }
+  revalidatePath(back);
+  redirect(`${back}?saved=1`);
+}

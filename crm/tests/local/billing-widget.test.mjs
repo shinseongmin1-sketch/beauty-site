@@ -55,7 +55,7 @@ async function owner({ card = false, status = "trial", trialDays = 10 } = {}) {
 test("만료된 매장: 직접 결제 성공 → 지금부터 1개월 이용, 자동결제 아님", async () => {
   const o = await owner({ status: "expired" });
   const p = await start(o.uid);
-  assert.equal(p.amount, 10000);
+  assert.equal(p.amount, 9900);
   assert.match(p.order_id, /^mnsw_/);
   const r = (await record(p.payment_id, true)).r;
   assert.equal(r.status, "paid");
@@ -70,13 +70,13 @@ test("만료된 매장: 직접 결제 성공 → 지금부터 1개월 이용, �
 test("체험 중(결제수단 없음) 직접 결제 → 체험 종료 시각부터 이어서 연장, 지금도 계속 이용", async () => {
   const o = await owner();
   const t = await sub(o.biz);
-  const p = await start(o.uid, "yearly");
-  assert.equal(p.amount, 110000);
+  const p = await start(o.uid);
+  assert.equal(p.amount, 9900);
   await record(p.payment_id, true);
   const s = await sub(o.biz);
   assert.equal(s.status, "active");
   const ext = (s.current_period_end - t.trial_ends_at) / DAY;
-  assert.ok(ext >= 364 && ext <= 366, `연장 ${ext}일`);
+  assert.ok(ext >= 28 && ext <= 31, `연장 ${ext}일`);
   assert.equal(await writable(o.biz), true);
 });
 
@@ -91,12 +91,18 @@ test("직접 결제로 이용 중 → 기간 끝나기 전 다시 결제하면 �
   assert.equal(s2.current_period_start.getTime(), s1.current_period_start.getTime());
 });
 
-test("남은 기간이 31일을 넘으면 직접 결제를 받지 않는다 (too_early): 연간 결제 직후, 체험이 90일 남았을 때", async () => {
+test("남은 기간이 31일을 넘으면 직접 결제를 받지 않는다 (too_early): 두 달치 미리 결제한 뒤, 체험이 90일 남았을 때", async () => {
   const o = await owner({ status: "expired" });
-  await record((await start(o.uid, "yearly")).payment_id, true);
+  await record((await start(o.uid)).payment_id, true);
+  await record((await start(o.uid)).payment_id, true);
   await assert.rejects(start(o.uid), /too_early/);
   const o2 = await owner({ trialDays: 90 });
   await assert.rejects(start(o2.uid), /too_early/);
+});
+
+test("연간 이용권은 없다 (월간만)", async () => {
+  const o = await owner({ status: "expired" });
+  await assert.rejects(start(o.uid, "yearly"));
 });
 
 test("자동결제가 켜진 구독(결제수단+동의)은 직접 결제 불가 (이중 결제 방지)", async () => {

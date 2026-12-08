@@ -1,22 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import { formatWon } from "@/lib/billing/plans";
 import { payNow } from "./actions";
 import { CycleChoice } from "./card-form";
-import type { BillingCycle } from "@/lib/billing/plans";
 
 /** 차단 상태: 등록된 결제수단(카드·계좌)으로 바로 결제 (서버 액션). 금액은 서버/DB 가 정한다. */
-export function PayNowForm({ defaultCycle, cardLabel }: { defaultCycle: BillingCycle; cardLabel: string }) {
-  const [cycle, setCycle] = useState<BillingCycle>(defaultCycle);
+export function PayNowForm({ amount, planName, cardLabel }: { amount: number; planName: string; cardLabel: string }) {
   const [pending, setPending] = useState(false);
   return (
     <form action={payNow} onSubmit={() => setPending(true)} className="space-y-4">
-      <CycleChoice value={cycle} onChange={setCycle} name="cycle" />
+      <CycleChoice amount={amount} planName={planName} name="cycle" />
       <label className="flex items-start gap-2 text-sm text-foreground">
         <input type="checkbox" name="consent" required className="mt-1" />
         <span>
-          {cardLabel}로 지금 결제하고, 결제 시각부터 새 이용기간을 시작합니다. 해지하기 전까지 {cycle === "monthly" ? "매월" : "매년"} 같은
-          금액이 자동결제되는 것에 동의합니다.
+          {cardLabel}로 지금 {formatWon(amount)}을 결제하고, 결제 시각부터 새 이용기간을 시작합니다. 해지하기 전까지 매월 같은 금액이
+          자동결제되는 것에 동의합니다.
         </span>
       </label>
       <button

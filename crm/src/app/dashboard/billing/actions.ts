@@ -152,3 +152,18 @@ export async function recheckPendingPayment() {
   if (r.pending > 0 || w.waiting > 0) back("error=payment_pending");
   back(sub?.status === "active" ? "paid=1" : r.resolved + w.resolved > 0 ? "error=payment_failed" : "rechecked=1");
 }
+
+/**
+ * 요금 옵션(통계·유료영상) 선택. 대표만, 다음 결제부터 반영. 금액은 DB(027)가 결제를 만들 때 정한다.
+ */
+export async function saveAddons(formData: FormData) {
+  const { supabase, profile } = await requireBusinessContext();
+  if (profile.role !== "owner") back("error=forbidden");
+  const { error } = await supabase.rpc("billing_set_addons", {
+    p_stats: formData.get("addon_stats") === "on",
+    p_videos: formData.get("addon_videos") === "on",
+  });
+  if (error) back(error.message.includes("payment_in_progress") ? "error=payment_in_progress" : "error=addons_failed");
+  revalidatePath("/dashboard", "layout");
+  back("addons_saved=1");
+}

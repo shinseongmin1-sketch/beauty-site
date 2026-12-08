@@ -2,6 +2,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { requireBusinessContext } from "@/lib/business";
 import { requireAccess } from "@/lib/permissions";
+import { hasStatsOption, StatsOptionLocked } from "@/components/stats-option-lock";
 import { fetchAll } from "@/lib/fetch-all";
 import { churnAnalysis, percent } from "@/lib/sales-stats";
 import { StatCard } from "../../stat-bars";
@@ -13,6 +14,7 @@ export default async function ChurnPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const { supabase, business, profile } = await requireBusinessContext();
   requireAccess(profile.role, "revisit");
+  if (!(await hasStatsOption(supabase, business.id))) return <StatsOptionLocked title="이탈 고객 분석" isOwner={profile.role === "owner"} />;
   const months = OPTIONS.find((m) => String(m) === sp.months) ?? 3;
 
   const [customers, visits, payments] = await Promise.all([

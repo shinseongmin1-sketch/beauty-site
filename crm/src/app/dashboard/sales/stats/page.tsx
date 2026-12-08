@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireBusinessContext } from "@/lib/business";
 import { requireAccess } from "@/lib/permissions";
+import { hasStatsOption, StatsOptionLocked } from "@/components/stats-option-lock";
 import { fetchAll } from "@/lib/fetch-all";
 import { kstDateTime } from "@/lib/kst";
 import { areaBreakdown, kstParts, percent, salesBreakdown, type PaymentLite } from "@/lib/sales-stats";
@@ -16,6 +17,7 @@ export default async function SalesStatsPage({
   const sp = await searchParams;
   const { supabase, business, profile } = await requireBusinessContext();
   requireAccess(profile.role, "sales");
+  if (!(await hasStatsOption(supabase, business.id))) return <StatsOptionLocked title="매출통계" isOwner={profile.role === "owner"} />;
 
   const thisYear = kstParts(new Date().toISOString()).year;
   const year = /^\d{4}$/.test(sp.year ?? "") ? Math.min(Math.max(Number(sp.year), 2000), thisYear) : thisYear;

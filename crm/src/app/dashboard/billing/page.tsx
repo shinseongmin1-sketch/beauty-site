@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import { requireBusinessContext } from "@/lib/business";
-import { BILLING_PLANS, formatWon, isBillingCycle, type BillingCycle } from "@/lib/billing/plans";
+import { ADDONS, formatWon, isBillingCycle, monthlyPrice, planLabel, type BillingCycle } from "@/lib/billing/plans";
+import { AddonsForm } from "./addons-form";
 import { CardRegisterForm } from "./card-form";
 import { PayNowForm } from "./pay-now-form";
 import { CancelAutoRenewalButton } from "./cancel-button";
@@ -33,6 +34,8 @@ const MESSAGES: Record<string, { ok: boolean; text: string }> = {
   not_resumable: { ok: false, text: "이용기간이 끝나 연장할 수 없습니다. 아래 결제하기로 다시 이용해주세요." },
   resume_failed: { ok: false, text: "구독 연장에 실패했습니다. 잠시 후 다시 시도해주세요." },
   widget_canceled: { ok: false, text: "결제가 취소되었습니다." },
+  addons_saved: { ok: true, text: "요금 옵션을 저장했습니다. 다음 결제부터 바뀐 금액으로 결제됩니다." },
+  addons_failed: { ok: false, text: "요금 옵션을 저장하지 못했습니다. 잠시 후 다시 시도해주세요." },
   invalid_request: { ok: false, text: "잘못된 결제 요청입니다. 다시 시도해주세요." },
 };
 
@@ -63,7 +66,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   const { data: row } = await supabase
     .from("subscriptions")
-    .select("status, billing_cycle, trial_ends_at, current_period_start, current_period_end, expired_reason, auto_renew_consented_at, auto_renew_consent_version")
+    .select("status, billing_cycle, trial_ends_at, current_period_start, current_period_end, expired_reason, auto_renew_consented_at, auto_renew_consent_version, addon_stats, addon_videos, stats_until")
     .maybeSingle();
   const { data: cardRows } = await supabase.rpc("billing_my_payment_method");
   type MethodRow = {
@@ -76,11 +79,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const card = (cardRows as MethodRow[] | null)?.[0] ?? null;
   const { data: history } = await supabase
     .from("subscription_payments")
-    .select("id, kind, billing_cycle, amount, supply_amount, vat_amount, status, period_start, period_end, requested_at, paid_at")
+    .select("id, kind, billing_cycle, amount, supply_amount, vat_amount, status, period_start, period_end, requested_at, paid_at, addon_stats, addon_videos")
     .order("requested_at", { ascending: false })
     .limit(10);
 
   const cycle: BillingCycle = isBillingCycle(row?.billing_cycle) ? row.billing_cycle : "monthly";
+  const addons = { stats: !!row?.addon_stats, videos: !!row?.addon_videos };
+  const price = monthlyPrice(addons);
+  const planName = planLabel(addons);
+  const { data: videoAccess } = await supabase.from("business_video_access").select("expires_at").maybeSingle<{ expires_at: string | null }>();
   const blocked = !subscription.writable && !subscription.awaitingPayment;
   // 화면 표시용 결제수단 이름 (카드: "국민 5585****0000", 계좌: "국민은행 123-***-456 (계좌 자동이체)")
   const cardLabel = !card
@@ -92,7 +99,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const autoRenew = !!card && !!row?.auto_renew_consented_at && (row?.status === "trial" || row?.status === "active");
   const prepaid = row?.status === "active" && !autoRenew && subscription.writable;
   const nextCharge = !autoRenew ? null : row?.status === "trial" ? row.trial_ends_at : row?.current_period_end ?? null;
-  const msgKey = q.paid ? "paid" : q.registered ? "registered" : q.canceled ? "canceled" : q.rechecked ? "rechecked" : q.resumed ? "resumed" : q.error;
+  const msgKey = q.paid ? "paid" : q.registered ? "registered" : q.canceled ? "canceled" : q.rechecked ? "rechecked" : q.resumed ? "resumed" : q.addons_saved ? "addons_saved" : q.error;
   const showRecheck = msgKey === "payment_pending" || msgKey === "payment_in_progress";
   // 자동결제 해지: 이용 중(active) 또는 카드를 등록한 체험 중이면 가능. 해지해도 이 종료 시각까지 이용한다.
   // 결제일이 지나 자동결제 결과를 확인 중(awaitingPayment)일 때도 해지는 접수한다 (S-3, 017).
@@ -104,6 +111,20 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const widgetTooEarly = subscription.writable && daysLeft > 31;
   const widgetNote = "카드·퀵계좌이체·토스페이·카카오페이·네이버페이·페이코 등으로 1회 결제합니다. 결제한 기간만 이용하며 자동결제되지 않습니다.";
   const canceledActive = row?.status === "canceled" && subscription.writable;
+  const nowMs = new Date().getTime();
+  const statsState =
+    row?.status === "trial" && row.trial_ends_at && new Date(row.trial_ends_at).getTime() > nowMs
+      ? `무료체험 중이라 지금은 무료로 열려 있어요 (${fmtDate(row.trial_ends_at)}까지)`
+      : row?.stats_until && new Date(row.stats_until).getTime() > nowMs
+        ? `${fmtDate(row.stats_until)}까지 이용 가능`
+        : "지금은 잠겨 있어요";
+  const videosState = !videoAccess
+    ? "지금은 잠겨 있어요 (무료체험 중에도 유료영상은 결제 후 이용)"
+    : videoAccess.expires_at === null
+      ? "이용 가능 (기간 제한 없음)"
+      : new Date(videoAccess.expires_at).getTime() > nowMs
+        ? `${fmtDate(videoAccess.expires_at)}까지 이용 가능`
+        : "지금은 잠겨 있어요";
   const msg = msgKey ? (MESSAGES[msgKey] ?? { ok: false, text: "요청을 처리하지 못했습니다." }) : null;
 
   return (
@@ -135,7 +156,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </dd>
           <dt className="text-muted">요금제</dt>
           <dd className="text-foreground">
-            {row?.billing_cycle ? `${BILLING_PLANS[cycle].label} ${formatWon(BILLING_PLANS[cycle].amount)} (VAT 포함)` : "선택 전"}
+            {`월 이용료 · ${planName} · ${formatWon(price.amount)} (VAT 포함)`}
           </dd>
           {row?.status === "trial" && (
             <>
@@ -153,7 +174,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           )}
           <dt className="text-muted">다음 결제 예정</dt>
           <dd className="text-foreground" data-next-charge>
-            {nextCharge ? `${fmtDate(nextCharge)} · ${formatWon(BILLING_PLANS[cycle].amount)}` : row?.status === "canceled" ? "없음 (자동결제 해지됨)" : "-"}
+            {nextCharge ? `${fmtDate(nextCharge)} · ${formatWon(price.amount)}` : row?.status === "canceled" ? "없음 (자동결제 해지됨)" : "-"}
           </dd>
           <dt className="text-muted">결제수단</dt>
           <dd className="text-foreground" data-payment-method>{cardLabel ?? "등록된 결제수단 없음"}</dd>
@@ -168,6 +189,26 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </dl>
       </section>
 
+      <section className="space-y-3 rounded-2xl border border-border bg-card p-5 sm:p-6" data-addons>
+        <div>
+          <h2 className="text-base font-bold text-foreground">요금 옵션</h2>
+          <p className="mt-1 text-sm text-muted">
+            기본 {formatWon(9900)}에 필요한 옵션만 더해 매월 결제합니다 (VAT 포함). 옵션을 바꾸면 <b className="text-foreground">다음 결제부터</b> 바뀐 금액으로
+            결제되고, 결제한 이용기간 동안 옵션 기능이 열립니다.
+          </p>
+        </div>
+        <AddonsForm initial={addons} />
+        <ul className="space-y-1 text-xs text-muted">
+          <li>
+            · {ADDONS.stats.label}:{" "}
+            {statsState}
+          </li>
+          <li>
+            · {ADDONS.videos.label}: {videosState}
+          </li>
+        </ul>
+      </section>
+
       {canceledActive && (
         <section className="space-y-1 rounded-2xl border border-border bg-card p-5 text-sm sm:p-6" data-canceled-notice>
           <h2 className="text-base font-bold text-foreground">자동결제가 해지되었습니다.</h2>
@@ -179,7 +220,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <h3 className="mb-1 text-sm font-bold text-foreground">구독 연장</h3>
               <p className="mb-3 text-muted">
                 자동결제를 다시 켜면 지금 결제되지 않고, {fmtDate(row?.current_period_end)}에 {cardLabel}로{" "}
-                {formatWon(BILLING_PLANS[cycle].amount)}이 자동결제되어 이어서 이용할 수 있습니다.
+                {formatWon(price.amount)}이 자동결제되어 이어서 이용할 수 있습니다.
               </p>
               <ResumeAutoRenewalForm cycle={cycle} />
             </div>
@@ -189,7 +230,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             {widgetTooEarly ? (
               <p className="text-muted">남은 이용기간이 31일 이내가 되면 간편결제 등으로 다음 기간을 미리 결제할 수 있습니다.</p>
             ) : (
-              <WidgetPayForm defaultCycle={cycle} note={widgetNote} />
+              <WidgetPayForm defaultCycle={cycle} amount={price.amount} planName={planName} note={widgetNote} />
             )}
           </div>
         </section>
@@ -204,11 +245,11 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </p>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[120px_1fr]">
             <dt className="text-muted">현재 요금제</dt>
-            <dd className="text-foreground">{BILLING_PLANS[cycle].label} {formatWon(BILLING_PLANS[cycle].amount)} (VAT 포함)</dd>
+            <dd className="text-foreground">월 이용료 · {planName} · {formatWon(price.amount)} (VAT 포함)</dd>
             <dt className="text-muted">{row?.status === "trial" ? "무료체험 종료" : "이용기간 종료"}</dt>
             <dd className="text-foreground">{fmt(usableUntil)}</dd>
             <dt className="text-muted">다음 자동결제 예정</dt>
-            <dd className="text-foreground">{nextCharge ? `${fmtDate(nextCharge)} · ${formatWon(BILLING_PLANS[cycle].amount)}` : "-"}</dd>
+            <dd className="text-foreground">{nextCharge ? `${fmtDate(nextCharge)} · ${formatWon(price.amount)}` : "-"}</dd>
           </dl>
           <CancelAutoRenewalButton periodEndLabel={fmt(usableUntil)} />
         </section>
@@ -226,12 +267,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div className="rounded-xl border border-border p-4" data-pay-auto>
             <p className="text-sm font-bold text-foreground">① 자동결제 (카드·계좌)</p>
             <p className="mb-3 text-xs text-muted">지금 결제하고, 이후 결제일마다 자동으로 결제·연장됩니다.</p>
-            {cardLabel && <PayNowForm defaultCycle={cycle} cardLabel={cardLabel} />}
+            {cardLabel && <PayNowForm amount={price.amount} planName={planName} cardLabel={cardLabel} />}
             <div className={cardLabel ? "mt-4 border-t border-border pt-4" : ""}>
               {cardLabel && <p className="mb-3 text-sm font-semibold text-foreground">다른 결제수단으로 결제</p>}
               <CardRegisterForm
                 intent="pay"
                 defaultCycle={cycle}
+                amount={price.amount}
+                planName={planName}
                 submitLabel={cardLabel ? "새 결제수단 등록 후 결제하기" : "결제수단 등록 후 결제하기"}
                 autoPayNotice="등록한 결제수단으로 지금 {amount}이 결제되며,"
               />
@@ -240,7 +283,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <div className="rounded-xl border border-border p-4" data-pay-widget>
             <p className="text-sm font-bold text-foreground">② 직접 결제 (간편결제 포함)</p>
             <p className="mb-3 text-xs text-muted">{widgetNote}</p>
-            <WidgetPayForm defaultCycle={cycle} />
+            <WidgetPayForm defaultCycle={cycle} amount={price.amount} planName={planName} />
           </div>
         </section>
       ) : canceledActive ? null : prepaid ? (
@@ -257,7 +300,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             {widgetTooEarly ? (
               <p className="text-sm text-muted">남은 이용기간이 31일 이내가 되면 미리 결제할 수 있습니다.</p>
             ) : (
-              <WidgetPayForm defaultCycle={cycle} note={widgetNote} />
+              <WidgetPayForm defaultCycle={cycle} amount={price.amount} planName={planName} note={widgetNote} />
             )}
           </div>
           <div className="rounded-xl border border-border p-4">
@@ -269,6 +312,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               <CardRegisterForm
                 intent="register"
                 defaultCycle={cycle}
+                amount={price.amount}
+                planName={planName}
                 submitLabel="결제수단 등록하고 자동결제 켜기"
                 autoPayNotice="이용기간이 끝나는 날부터 {amount}이 결제되며,"
               />
@@ -281,13 +326,15 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             <h2 className="text-base font-bold text-foreground">{cardLabel ? "결제수단 변경" : "① 자동결제 — 결제수단 등록 (카드·계좌)"}</h2>
             <p className="mt-1 text-sm text-muted">
               {row?.status === "trial"
-                ? `무료체험 기간에는 결제되지 않습니다. 체험 종료일(${fmtDate(row.trial_ends_at)})에 선택한 요금제로 자동결제되며, 결제에 실패하면 결제일부터 이용이 제한됩니다.`
-                : "다음 결제일에 선택한 요금제로 자동결제됩니다. 결제에 실패하면 결제일부터 이용이 제한됩니다."}
+                ? `무료체험 기간에는 결제되지 않습니다. 체험 종료일(${fmtDate(row.trial_ends_at)})에 선택한 옵션 금액으로 자동결제되며, 결제에 실패하면 결제일부터 이용이 제한됩니다.`
+                : "다음 결제일에 선택한 옵션 금액으로 자동결제됩니다. 결제에 실패하면 결제일부터 이용이 제한됩니다."}
             </p>
           </div>
           <CardRegisterForm
             intent="register"
             defaultCycle={cycle}
+            amount={price.amount}
+            planName={planName}
             submitLabel={cardLabel ? "결제수단 변경하기" : "결제수단 등록하기"}
             autoPayNotice={row?.status === "trial" ? "무료체험 종료 후 {amount}이 결제되며," : "다음 결제일부터 {amount}이 결제되며,"}
           />
@@ -298,7 +345,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
               {widgetTooEarly ? (
                 <p className="text-sm text-muted">무료체험 종료 31일 전부터 미리 결제할 수 있습니다.</p>
               ) : (
-                <WidgetPayForm defaultCycle={cycle} />
+                <WidgetPayForm defaultCycle={cycle} amount={price.amount} planName={planName} />
               )}
             </div>
           )}
@@ -326,7 +373,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                   <tr key={h.id} className="border-t border-border" data-payment-status={h.status}>
                     <td className="py-2">{fmt(h.requested_at)}</td>
                     <td className="py-2">
-                      {h.kind === "auto" ? "자동결제" : h.kind === "widget" ? "직접 결제(간편결제)" : "직접 결제"} · {BILLING_PLANS[h.billing_cycle as BillingCycle]?.label}
+                      {h.kind === "auto" ? "자동결제" : h.kind === "widget" ? "직접 결제(간편결제)" : "직접 결제"} · {planLabel({ stats: !!h.addon_stats, videos: !!h.addon_videos })}
                     </td>
                     <td className="py-2">
                       {formatWon(h.amount)} <span className="text-xs text-muted">({formatWon(h.supply_amount)} + {formatWon(h.vat_amount)})</span>

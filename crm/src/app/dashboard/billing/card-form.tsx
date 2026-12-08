@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { loadTossPayments } from "@tosspayments/tosspayments-sdk";
 import { prepareCardRegistration } from "./actions";
-import { BILLING_PLANS, formatWon, type BillingCycle } from "@/lib/billing/plans";
+import { formatWon, type BillingCycle } from "@/lib/billing/plans";
 
 type PayMethod = "CARD" | "TRANSFER";
 const PAY_METHODS: { value: PayMethod; label: string; desc: string }[] = [
@@ -19,15 +19,19 @@ const PAY_METHODS: { value: PayMethod; label: string; desc: string }[] = [
 export function CardRegisterForm({
   intent,
   defaultCycle,
+  amount,
+  planName,
   submitLabel,
   autoPayNotice,
 }: {
   intent: "register" | "pay";
   defaultCycle: BillingCycle;
+  amount: number;
+  planName: string;
   submitLabel: string;
   autoPayNotice: string;
 }) {
-  const [cycle, setCycle] = useState<BillingCycle>(defaultCycle);
+  const cycle = defaultCycle;
   const [method, setMethod] = useState<PayMethod>("CARD");
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +65,7 @@ export function CardRegisterForm({
 
   return (
     <div className="space-y-4">
-      <CycleChoice value={cycle} onChange={setCycle} />
+      <CycleChoice amount={amount} planName={planName} />
       <div>
         <p className="mb-2 text-sm font-semibold text-foreground">결제수단</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" data-pay-method-choice>
@@ -87,8 +91,8 @@ export function CardRegisterForm({
       <label className="flex items-start gap-2 text-sm text-foreground">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
         <span>
-          {autoPayNotice.replace("{amount}", `${cycle === "monthly" ? "월" : "연"} ${formatWon(BILLING_PLANS[cycle].amount)}`)} 해지하기
-          전까지 {cycle === "monthly" ? "매월" : "매년"} 같은 금액이 자동결제되는 것에 동의합니다.
+          {autoPayNotice.replace("{amount}", `월 ${formatWon(amount)}`)} 해지하기 전까지 매월 같은 금액이 자동결제되는 것에 동의합니다.
+          (옵션을 바꾸면 다음 결제부터 바뀐 금액으로 결제됩니다.)
         </span>
       </label>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
@@ -104,32 +108,16 @@ export function CardRegisterForm({
   );
 }
 
-export function CycleChoice({ value, onChange, name }: { value: BillingCycle; onChange?: (c: BillingCycle) => void; name?: string }) {
+/** 월 결제금액 안내 (월간만). 금액은 표시용이며 실제 결제 금액은 서버/DB 가 정한다. */
+export function CycleChoice({ amount, planName, name }: { amount: number; planName: string; name?: string }) {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-      {(Object.keys(BILLING_PLANS) as BillingCycle[]).map((c) => {
-        const p = BILLING_PLANS[c];
-        return (
-          <label
-            key={c}
-            className={`cursor-pointer rounded-xl border p-4 ${value === c ? "border-accent bg-accent-soft" : "border-border bg-card"}`}
-          >
-            <input
-              type="radio"
-              name={name ?? "cycle-choice"}
-              value={c}
-              checked={value === c}
-              onChange={() => onChange?.(c)}
-              className="sr-only"
-            />
-            <p className="text-sm font-semibold text-foreground">{p.label}</p>
-            <p className="mt-1 text-lg font-bold text-foreground">
-              {formatWon(p.amount)} <span className="text-xs font-medium text-muted">/ {c === "monthly" ? "월" : "년"} · VAT 포함</span>
-            </p>
-            <p className="text-xs text-muted">이용기간 {p.periodLabel}{c === "yearly" ? " · 월간 대비 10,000원 절약" : ""}</p>
-          </label>
-        );
-      })}
+    <div className="rounded-xl border border-accent bg-accent-soft p-4">
+      {name && <input type="hidden" name={name} value="monthly" />}
+      <p className="text-sm font-semibold text-foreground">월 이용료 · {planName}</p>
+      <p className="mt-1 text-lg font-bold text-foreground">
+        {formatWon(amount)} <span className="text-xs font-medium text-muted">/ 월 · VAT 포함</span>
+      </p>
+      <p className="text-xs text-muted">이용기간 1개월 · 옵션은 위 &quot;요금 옵션&quot;에서 바꿀 수 있어요</p>
     </div>
   );
 }

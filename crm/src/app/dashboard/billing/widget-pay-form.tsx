@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { loadPaymentWidget, ANONYMOUS, type PaymentWidgetInstance } from "@tosspayments/payment-widget-sdk";
 import { prepareWidgetPayment } from "./actions";
 import { CycleChoice } from "./card-form";
-import { BILLING_PLANS, formatWon, type BillingCycle } from "@/lib/billing/plans";
+import { formatWon, type BillingCycle } from "@/lib/billing/plans";
 
 type Order = { clientKey: string; orderId: string; orderName: string; amount: number; customerName: string | null; customerEmail: string | null };
 const RENDER_TIMEOUT_MS = 15_000;
@@ -13,8 +13,18 @@ const RENDER_TIMEOUT_MS = 15_000;
  * 직접 결제(1회): 요금제 선택 → 토스 결제위젯(카드·퀵계좌이체·토스페이·카카오페이·네이버페이·페이코 등) → 결제.
  * 결제한 기간만 이용하고 자동결제되지 않는다. 금액·주문번호는 서버/DB 가 정하고, 승인도 서버가 한다.
  */
-export function WidgetPayForm({ defaultCycle, note }: { defaultCycle: BillingCycle; note?: string }) {
-  const [cycle, setCycle] = useState<BillingCycle>(defaultCycle);
+export function WidgetPayForm({
+  defaultCycle,
+  amount,
+  planName,
+  note,
+}: {
+  defaultCycle: BillingCycle;
+  amount: number;
+  planName: string;
+  note?: string;
+}) {
+  const cycle = defaultCycle;
   const [order, setOrder] = useState<Order | null>(null);
   const [widget, setWidget] = useState<PaymentWidgetInstance | null>(null);
   const [ready, setReady] = useState(false);
@@ -95,7 +105,7 @@ export function WidgetPayForm({ defaultCycle, note }: { defaultCycle: BillingCyc
   if (!order) {
     return (
       <div className="space-y-4" data-widget-pay>
-        <CycleChoice value={cycle} onChange={setCycle} name="widget-cycle" />
+        <CycleChoice amount={amount} planName={planName} />
         {note && <p className="text-xs text-muted">{note}</p>}
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
         <button
@@ -104,7 +114,7 @@ export function WidgetPayForm({ defaultCycle, note }: { defaultCycle: BillingCyc
           disabled={busy}
           className="w-full rounded-xl bg-accent py-3 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-60"
         >
-          {busy ? "결제 화면을 준비하는 중…" : `${BILLING_PLANS[cycle].label} ${formatWon(BILLING_PLANS[cycle].amount)} 결제하기`}
+          {busy ? "결제 화면을 준비하는 중…" : `월 이용료 ${formatWon(amount)} 결제하기`}
         </button>
       </div>
     );

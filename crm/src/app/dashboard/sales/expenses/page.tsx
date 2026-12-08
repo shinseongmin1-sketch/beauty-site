@@ -2,6 +2,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { requireBusinessContext } from "@/lib/business";
 import { requireAccess } from "@/lib/permissions";
+import { hasStatsOption, StatsOptionLocked } from "@/components/stats-option-lock";
 import { fetchAll } from "@/lib/fetch-all";
 import { kstDateTime } from "@/lib/kst";
 import { kstParts } from "@/lib/sales-stats";
@@ -32,6 +33,7 @@ export default async function ExpensesPage({
   const sp = await searchParams;
   const { supabase, business, profile } = await requireBusinessContext();
   requireAccess(profile.role, "sales");
+  if (!(await hasStatsOption(supabase, business.id))) return <StatsOptionLocked title="지출관리" isOwner={profile.role === "owner"} />;
 
   const nowDate = new Date();
   const now = kstParts(nowDate.toISOString());
