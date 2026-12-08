@@ -13,7 +13,7 @@ export function AddonsForm({ initial }: { initial: Addons }) {
   return (
     <form action={saveAddons} onSubmit={() => setPending(true)} className="space-y-3" data-addons-form>
       <div className="flex items-center justify-between rounded-xl border border-border bg-background px-4 py-3 text-sm">
-        <span className="font-semibold text-foreground">기본 이용료 (예약·일정·고객·매출·상담·직원 관리)</span>
+        <span className="font-semibold text-foreground">기본 이용료 (예약·일정·고객·매출 등록·현황·상담·직원 관리)</span>
         <span className="font-semibold text-foreground">{formatWon(BILLING_PLANS.monthly.amount)}</span>
       </div>
       {(Object.keys(ADDONS) as (keyof Addons)[]).map((k) => (

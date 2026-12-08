@@ -19,6 +19,12 @@ export function StatsOptionLocked({ title, isOwner }: { title: string; isOwner: 
           {ADDONS.stats.desc}을(를) 월 {formatWon(ADDONS.stats.amount)}(VAT 포함)에 이용할 수 있습니다. 입력해 둔 매출·고객·지출 기록은 그대로 보관되며,
           옵션을 켜고 결제하면 바로 다시 보입니다.
         </p>
+        <p className="rounded-xl bg-background p-3 text-muted">
+          매출 등록 · 매출 현황 · 매출 내역 · 결제방법별 매출은 옵션 없이 기본 이용료로 계속 쓸 수 있어요.{" "}
+          <Link href="/dashboard/sales" className="font-semibold text-accent hover:underline">
+            매출 현황 보기
+          </Link>
+        </p>
         {isOwner ? (
           <Link href="/dashboard/billing" className="inline-block rounded-xl bg-accent px-4 py-2.5 font-semibold text-white hover:bg-accent-hover">
             구독 설정에서 통계 옵션 켜기
